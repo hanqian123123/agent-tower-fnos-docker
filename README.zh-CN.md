@@ -4,7 +4,7 @@
 
 ## Docker 应用包
 
-想把 Agent Tower 发给朋友用 Docker 运行，可以使用通用部署入口：
+想把 Agent Tower 用 Docker 运行，可以使用通用部署入口：
 
 ```bash
 chmod +x deploy/docker/update.sh
