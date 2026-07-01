@@ -1,0 +1,43 @@
+services:
+  agent-tower:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+      args:
+        APT_MIRROR: ${APT_MIRROR:-}
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
+        CLOUDFLARED_VERSION: ${CLOUDFLARED_VERSION:-latest}
+        INSTALL_CLOUDFLARED: ${INSTALL_CLOUDFLARED:-1}
+    image: agent-tower-fnos:local
+    container_name: agent-tower
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-12580}:12580"
+    environment:
+      NODE_ENV: production
+      AGENT_TOWER_CONTAINER: "1"
+      AGENT_TOWER_HOST: 0.0.0.0
+      AGENT_TOWER_PORT: "12580"
+      AGENT_TOWER_DATA_DIR: /data
+      AGENT_TOWER_WEB_DIR: web
+      CODEX_HOME: /config/codex
+      CLAUDE_CONFIG_DIR: /config/claude
+      GEMINI_CONFIG_DIR: /config/gemini
+    volumes:
+      - ${DATA_ROOT:-/vol1/1000/appdata/agent-tower-data}/data:/data
+      - ${DATA_ROOT:-/vol1/1000/appdata/agent-tower-data}/workspace:/workspace
+      - ${CONFIG_ROOT:-/vol1/1000/appdata/agent-tower-data/config}:/config
+      - ${DATA_ROOT:-/vol1/1000/appdata/agent-tower-data}/projects:/projects
+      # Mount host repositories here when agents need to work on existing code.
+      # Example:
+      # - /vol2/1000/projects:/external-projects
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "node -e \"fetch('http://127.0.0.1:12580/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\"",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
