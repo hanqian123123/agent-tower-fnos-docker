@@ -54,7 +54,7 @@ For later updates from inside the installed app directory, use:
 ```bash
 cd /vol2/1000/docker/agent-tower
 chmod +x deploy/fnos/update.sh
-./deploy/fnos/update.sh
+sudo ./deploy/fnos/update.sh
 ```
 
 The update script creates required data/config directories, stores a small
@@ -64,8 +64,68 @@ image, recreates the container, and prints health/runtime checks.
 Set `NO_CACHE=0` to reuse Docker build cache:
 
 ```bash
-NO_CACHE=0 ./deploy/fnos/update.sh
+sudo env NO_CACHE=0 ./deploy/fnos/update.sh
 ```
+
+## fnOS Desktop Icon with WatchCow
+
+Agent Tower includes WatchCow labels in `deploy/fnos/compose.yaml`. If WatchCow
+is installed on fnOS, it can create a desktop/app-center entry for Agent Tower.
+
+The bundled icon lives at:
+
+```text
+deploy/fnos/icons/agent-tower.png
+```
+
+The important labels are:
+
+```yaml
+watchcow.enable: "true"
+watchcow.appname: "${CONTAINER_NAME:-agent-tower}"
+watchcow.display_name: "Agent Tower"
+watchcow.service_port: "${APP_PORT:-12580}"
+watchcow.icon: "file://./icons/agent-tower.png"
+```
+
+The compose working directory is `deploy/fnos`, so `file://./icons/agent-tower.png`
+resolves to `deploy/fnos/icons/agent-tower.png` inside the installed app
+directory.
+
+Docker labels are immutable for an existing container. After changing labels or
+replacing the icon file, recreate the container:
+
+```bash
+cd /vol2/1000/docker/agent-tower
+sudo docker compose --env-file deploy/fnos/.env -f deploy/fnos/compose.yaml up -d --force-recreate
+```
+
+Verify the labels that WatchCow reads:
+
+```bash
+sudo docker inspect agent-tower --format '
+icon={{ index .Config.Labels "watchcow.icon" }}
+appname={{ index .Config.Labels "watchcow.appname" }}
+display={{ index .Config.Labels "watchcow.display_name" }}
+port={{ index .Config.Labels "watchcow.service_port" }}
+working_dir={{ index .Config.Labels "com.docker.compose.project.working_dir" }}
+'
+```
+
+Expected values for the default install:
+
+```text
+icon=file://./icons/agent-tower.png
+appname=agent-tower
+display=Agent Tower
+port=12580
+working_dir=/vol2/1000/docker/agent-tower/deploy/fnos
+```
+
+If WatchCow still shows its default icon, delete the old Agent Tower entry from
+WatchCow and let it scan again. To force WatchCow to create a fresh entry for
+testing, temporarily change `watchcow.appname` to a new value, recreate the
+container, then remove the stale entry.
 
 The deployment source and runtime data paths are controlled by
 `deploy/fnos/.env`. Runtime user data lives under the selected data directory:
@@ -100,8 +160,8 @@ The compose file exposes build args through environment variables:
 Examples:
 
 ```bash
-INSTALL_CLOUDFLARED=1 ./deploy/fnos/update.sh
-APT_MIRROR=https://mirrors.tuna.tsinghua.edu.cn/debian ./deploy/fnos/update.sh
+sudo env INSTALL_CLOUDFLARED=1 ./deploy/fnos/update.sh
+sudo env APT_MIRROR=https://mirrors.tuna.tsinghua.edu.cn/debian ./deploy/fnos/update.sh
 ```
 
 ## Runtime Checks

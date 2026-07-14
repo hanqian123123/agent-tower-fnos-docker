@@ -10,7 +10,9 @@
 
 ## 快速启动
 
-在项目根目录执行：
+先进入解压后的应用包根目录。这个目录里应该能看到 `Dockerfile`、`deploy`、`packages`、`scripts` 等文件和目录。
+
+然后执行：
 
 ```bash
 chmod +x deploy/docker/update.sh
@@ -25,7 +27,7 @@ http://<机器IP>:12580
 
 ## fnOS 一键安装
 
-如果目标设备是 fnOS，推荐运行：
+如果目标设备是 fnOS，推荐使用 fnOS 专用安装脚本。先进入解压后的应用包根目录，再运行：
 
 ```bash
 chmod +x deploy/fnos/install.sh
@@ -39,6 +41,21 @@ chmod +x deploy/fnos/install.sh
 - 访问端口，默认 `12580`
 
 CLI 配置会放在数据目录的 `config` 子目录。安装脚本会复制源码、创建目录、备份旧部署文件，然后构建并启动容器。
+
+注意：不要在数据目录里运行安装脚本。数据目录通常只包含 `data`、`projects`、`workspace`、`config` 等运行数据，不包含 `deploy/fnos/install.sh`。
+
+### fnOS 桌面图标
+
+如果 fnOS 已安装 WatchCow，本应用的 compose 已内置 `watchcow.*` 标签。安装或更新后 WatchCow 会把 Agent Tower 注册为 fnOS 应用入口，并使用 `deploy/fnos/icons/agent-tower.png` 作为图标。
+
+Docker labels 只在容器创建时写入；如果是从旧版本升级，需要重建容器后 WatchCow 才能读取新图标：
+
+```bash
+cd /vol2/1000/docker/agent-tower
+sudo docker compose --env-file deploy/fnos/.env -f deploy/fnos/compose.yaml up -d --force-recreate
+```
+
+如图标仍显示为 WatchCow 默认图标，请删除 WatchCow 里旧的 Agent Tower 入口，或临时修改 `watchcow.appname` 生成新入口后再清理旧入口。
 
 ## 打包给朋友
 

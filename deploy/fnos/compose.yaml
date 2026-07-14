@@ -11,6 +11,19 @@ services:
     image: agent-tower-fnos:local
     container_name: ${CONTAINER_NAME:-agent-tower}
     restart: unless-stopped
+    labels:
+      watchcow.enable: "true"
+      watchcow.appname: "${CONTAINER_NAME:-agent-tower}"
+      watchcow.display_name: "Agent Tower"
+      watchcow.desc: "AI Agent task board and terminal workspace"
+      watchcow.version: "1.0.0"
+      watchcow.maintainer: "Agent Tower"
+      watchcow.service_port: "${APP_PORT:-12580}"
+      watchcow.protocol: "http"
+      watchcow.path: "/"
+      watchcow.ui_type: "url"
+      watchcow.all_users: "true"
+      watchcow.icon: "file://icons/agent-tower.png"
     ports:
       - "${APP_PORT:-12580}:12580"
     environment:
